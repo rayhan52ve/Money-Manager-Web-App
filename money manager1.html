@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Money Manager • Classic Tracker</title>
+  <!-- Bootstrap 5 + Icons + Google Fonts -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      padding-bottom: 80px;
+    }
+
+    /* Custom card & money manager inspired style (like MM3 Android) */
+    .mm-card {
+      background: white;
+      border-radius: 32px;
+      border: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.03), 0 2px 6px rgba(0, 0, 0, 0.05);
+      transition: transform 0.1s ease;
+    }
+
+    .balance-card {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-radius: 32px;
+      color: white;
+      box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.25);
+    }
+
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .expense-item {
+      transition: background 0.2s;
+      border-radius: 20px;
+    }
+
+    .expense-item:hover {
+      background: #f8fafc;
+    }
+
+    .category-badge {
+      background: #eef2ff;
+      color: #1e293b;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 30px;
+      display: inline-block;
+    }
+
+    .amount-positive {
+      color: #10b981;
+      font-weight: 700;
+    }
+
+    .amount-negative {
+      color: #ef4444;
+      font-weight: 700;
+    }
+
+    .btn-add {
+      background: #0f172a;
+      border: none;
+      border-radius: 48px;
+      padding: 12px 22px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      transition: all 0.2s;
+    }
+
+    .btn-add:hover {
+      background: #334155;
+      transform: scale(0.97);
+    }
+
+    .btn-outline-clear {
+      border-radius: 40px;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+    }
+
+    .btn-outline-clear:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .filter-btn {
+      border-radius: 40px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      font-size: 0.8rem;
+      padding: 6px 14px;
+      transition: all 0.2s;
+      color: #334155;
+    }
+
+    .filter-btn.active-filter {
+      background: #0f172a;
+      color: white;
+      border-color: #0f172a;
+    }
+
+    .filter-btn:hover:not(.active-filter) {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .quick-input-group {
+      background: white;
+      border-radius: 60px;
+      padding: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+    }
+
+    footer {
+      font-size: 12px;
+      text-align: center;
+      color: #94a3b8;
+      margin-top: 2rem;
+    }
+
+    .chart-placeholder {
+      background: #fefce8;
+      border-radius: 24px;
+      padding: 12px 16px;
+    }
+
+    .list-group-custom .list-group-item {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid #f0f2f5;
+      padding: 14px 0;
+    }
+
+    .delete-trans {
+      opacity: 0.5;
+      transition: opacity 0.2s;
+      cursor: pointer;
+    }
+    .delete-trans:hover {
+      opacity: 1;
+      color: #dc2626;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container py-3 py-md-4" style="max-width: 780px;">
+  <!-- HEADER: money manager title -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h4 class="fw-bold mb-0" style="color: #0f172a;"><i class="fas fa-wallet me-2" style="color: #3b82f6;"></i>Money Manager</h4>
+      <small class="text-muted">like MM3 • smart expenses</small>
+    </div>
+    <div>
+      <button class="btn btn-sm btn-outline-clear" id="resetDemoBtn" type="button"><i class="fas fa-undo-alt me-1"></i> Reset</button>
+    </div>
+  </div>
+
+  <!-- BALANCE CARD (main dashboard) -->
+  <div class="balance-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <span class="text-white-50 small">TOTAL BALANCE</span>
+        <h2 class="display-6 fw-bold mb-0" id="totalBalanceDisplay">$0.00</h2>
+      </div>
+      <div class="stat-icon">
+        <i class="fas fa-chart-line fa-xl"></i>
+      </div>
+    </div>
+    <div class="row mt-3 g-2">
+      <div class="col-6">
+        <div class="bg-white bg-opacity-10 rounded-3 p-2 px-3">
+          <small class="text-white-50">INCOME</small>
+          <h5 class="fw-bold mb-0 text-success" id="totalIncomeDisplay">$0</h5>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="bg-white bg-opacity-10 rounded-3 p-2 px-3">
+          <small class="text-white-50">EXPENSES</small>
+          <h5 class="fw-bold mb-0 text-danger" id="totalExpenseDisplay">$0</h5>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TRANSACTION CARD (quick entry like Android MM3) -->
+  <div class="mm-card p-3 mb-4">
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+      <div class="flex-grow-1">
+        <div class="input-group quick-input-group">
+          <span class="input-group-text bg-transparent border-0"><i class="fas fa-dollar-sign text-muted"></i></span>
+          <input type="number" id="amountInput" class="form-control border-0 bg-transparent" placeholder="Amount" step="0.01" style="font-weight: 500;">
+          <select id="typeSelect" class="form-select border-0 bg-transparent w-auto" style="max-width: 110px;">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex-grow-1 mt-2 mt-sm-0">
+        <input type="text" id="descInput" class="form-control form-control-sm" placeholder="Description (e.g., Coffee, Salary)" style="border-radius: 40px;">
+      </div>
+      <div class="d-flex gap-2">
+        <button id="addTransactionBtn" class="btn btn-add text-white"><i class="fas fa-plus me-1"></i> Add</button>
+      </div>
+    </div>
+    <div class="row mt-2 g-1">
+      <div class="col-12">
+        <small class="text-muted"><i class="far fa-lightbulb"></i> Quick categories: Grocery, Transport, Bills, Shopping, Salary</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTER & STATS TOOLBAR -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div class="d-flex gap-2 flex-wrap">
+      <button class="filter-btn active-filter" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="income">Income</button>
+      <button class="filter-btn" data-filter="expense">Expenses</button>
+    </div>
+    <div class="text-muted small mt-2 mt-sm-0">
+      <i class="fas fa-list-ul"></i> <span id="transactionsCount">0</span> records
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS LIST (main log) -->
+  <div class="mm-card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+      <span class="fw-semibold"><i class="far fa-clock me-1"></i> Recent transactions</span>
+      <span class="text-muted small">swipe / click <i class="fas fa-trash-alt"></i> to delete</span>
+    </div>
+    <div id="transactionsListContainer">
+      <!-- Dynamic JS list will be inserted -->
+      <div class="text-center text-muted py-4">No transactions yet. Add one above ⬆️</div>
+    </div>
+  </div>
+
+  <!-- EXTRA: SIMPLE CHART / INSIGHTS (MM style category summary) -->
+  <div class="mm-card p-3">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <i class="fas fa-chart-pie text-dark"></i>
+      <span class="fw-semibold">Spending by category</span>
+      <span class="ms-auto text-muted small"><i class="fas fa-chart-simple"></i> Top categories</span>
+    </div>
+    <div id="categorySummaryContainer" class="small">
+      <div class="text-muted fst-italic">Add expenses to see insights</div>
+    </div>
+  </div>
+
+  <footer>
+    <i class="fas fa-shield-alt me-1"></i> Simple & private • Local storage keeps your data
+  </footer>
+</div>
+
+<script>
+  // ---------- MONEY MANAGER CORE (inspired by MM3 android) ----------
+  // Data structure: { id, amount, type, description, date, categoryDerived }
+  let transactions = [];
+
+  // Load from localStorage or default demo data (like a sample)
+  function loadData() {
+    const stored = localStorage.getItem('moneyManagerAppData');
+    if(stored) {
+      transactions = JSON.parse(stored);
+    } else {
+      // EXTENDED demo data - realistic like Money Manager 3 showcase
+      transactions = [
+        { id: Date.now() + 1, amount: 3200.00, type: 'income', description: 'Salary - March', date: new Date(2025, 2, 28).toISOString(), categoryDerived: 'Salary' },
+        { id: Date.now() + 2, amount: 45.90, type: 'expense', description: 'Grocery - Supermarket', date: new Date(2025, 2, 27).toISOString(), categoryDerived: 'Grocery' },
+        { id: Date.now() + 3, amount: 18.50, type: 'expense', description: 'Uber Transport', date: new Date(2025, 2, 26).toISOString(), categoryDerived: 'Transport' },
+        { id: Date.now() + 4, amount: 85.00, type: 'expense', description: 'Electricity Bill', date: new Date(2025, 2, 25).toISOString(), categoryDerived: 'Bills' },
+        { id: Date.now() + 5, amount: 120.00, type: 'expense', description: 'New Jacket', date: new Date(2025, 2, 24).toISOString(), categoryDerived: 'Shopping' },
+        { id: Date.now() + 6, amount: 500.00, type: 'income', description: 'Freelance Project', date: new Date(2025, 2, 20).toISOString(), categoryDerived: 'Freelance' },
+      ];
+    }
+    updateUI();
+  }
+
+  function saveToLocal() {
+    localStorage.setItem('moneyManagerAppData', JSON.stringify(transactions));
+  }
+
+  // Helper: derive smart category from description if possible (like typical Android app)
+  function deriveCategory(desc, type) {
+    if(type === 'income') return 'Income';
+    const lowerDesc = desc.toLowerCase();
+    if(lowerDesc.includes('grocery') || lowerDesc.includes('market') || lowerDesc.includes('food')) return 'Grocery';
+    if(lowerDesc.includes('uber') || lowerDesc.includes('taxi') || lowerDesc.includes('fuel') || lowerDesc.includes('gas')) return 'Transport';
+    if(lowerDesc.includes('bill') || lowerDesc.includes('electric') || lowerDesc.includes('water') || lowerDesc.includes('internet')) return 'Bills';
+    if(lowerDesc.includes('shop') || lowerDesc.includes('amazon') || lowerDesc.includes('clothes')) return 'Shopping';
+    if(lowerDesc.includes('coffee') || lowerDesc.includes('restaurant') || lowerDesc.includes('dinner')) return 'Food & Dining';
+    return 'Other';
+  }
+
+  // add transaction
+  function addTransaction(amount, desc, type) {
+    if(isNaN(amount) || amount <= 0) {
+      alert("Please enter a valid amount greater than 0");
+      return false;
+    }
+    if(!desc.trim()) {
+      alert("Please add a short description");
+      return false;
+    }
+    const finalAmount = parseFloat(amount);
+    const newId = Date.now();
+    const category = deriveCategory(desc, type);
+    const transaction = {
+      id: newId,
+      amount: finalAmount,
+      type: type,
+      description: desc.trim(),
+      date: new Date().toISOString(),
+      categoryDerived: category
+    };
+    transactions.unshift(transaction); // newest first like MM3 timeline
+    saveToLocal();
+    updateUI();
+    return true;
+  }
+
+  function deleteTransaction(id) {
+    transactions = transactions.filter(t => t.id !== id);
+    saveToLocal();
+    updateUI();
+  }
+
+  // ----- UI update: balance summary, list rendering, filters, categories insight -----
+  let currentFilter = 'all';  // 'all', 'income', 'expense'
+
+  function getFilteredTransactions() {
+    if(currentFilter === 'income') return transactions.filter(t => t.type === 'income');
+    if(currentFilter === 'expense') return transactions.filter(t => t.type === 'expense');
+    return transactions;
+  }
+
+  function updateSummaryAndBalance() {
+    let totalIncome = 0, totalExpense = 0;
+    transactions.forEach(t => {
+      if(t.type === 'income') totalIncome += t.amount;
+      else totalExpense += t.amount;
+    });
+    const balance = totalIncome - totalExpense;
+    document.getElementById('totalBalanceDisplay').innerText = `$${balance.toFixed(2)}`;
+    document.getElementById('totalIncomeDisplay').innerText = `$${totalIncome.toFixed(2)}`;
+    document.getElementById('totalExpenseDisplay').innerText = `$${totalExpense.toFixed(2)}`;
+    document.getElementById('transactionsCount').innerText = transactions.length;
+  }
+
+  // Category insights (spending by category for expenses)
+  function updateCategoryInsights() {
+    const expensesOnly = transactions.filter(t => t.type === 'expense');
+    const categoryMap = new Map();
+    expensesOnly.forEach(exp => {
+      let cat = exp.categoryDerived || deriveCategory(exp.description, 'expense');
+      if(!cat) cat = 'Other';
+      categoryMap.set(cat, (categoryMap.get(cat) || 0) + exp.amount);
+    });
+    const sorted = Array.from(categoryMap.entries()).sort((a,b) => b[1] - a[1]);
+    const container = document.getElementById('categorySummaryContainer');
+    if(sorted.length === 0) {
+      container.innerHTML = '<div class="text-muted fst-italic small">No expenses added → add some to see category spending</div>';
+      return;
+    }
+    let html = `<div class="row g-2">`;
+    sorted.slice(0, 4).forEach(([cat, total]) => {
+      html += `<div class="col-6">
+                  <div class="d-flex justify-content-between align-items-center bg-light rounded-3 px-2 py-1">
+                    <span><i class="fas fa-tag me-1"></i> ${cat}</span>
+                    <span class="fw-semibold text-danger">$${total.toFixed(2)}</span>
+                  </div>
+                </div>`;
+    });
+    html += `</div>`;
+    if(sorted.length > 4) html += `<div class="text-end mt-2"><small class="text-muted">+${sorted.length-4} more</small></div>`;
+    container.innerHTML = html;
+  }
+
+  function renderTransactionsList() {
+    const filtered = getFilteredTransactions();
+    const listContainer = document.getElementById('transactionsListContainer');
+    if(filtered.length === 0) {
+      listContainer.innerHTML = `<div class="text-center text-muted py-4"><i class="far fa-folder-open"></i> No transactions for this filter</div>`;
+      return;
+    }
+    let itemsHtml = `<div class="list-group list-group-custom">`;
+    filtered.forEach(t => {
+      const sign = t.type === 'income' ? '+' : '-';
+      const amountClass = t.type === 'income' ? 'amount-positive' : 'amount-negative';
+      const formattedDate = new Date(t.date).toLocaleDateString(undefined, { month:'short', day:'numeric' });
+      const icon = t.type === 'income' ? '<i class="fas fa-arrow-up text-success me-2"></i>' : '<i class="fas fa-arrow-down text-danger me-2"></i>';
+      const categoryTag = t.categoryDerived || deriveCategory(t.description, t.type);
+      itemsHtml += `
+        <div class="expense-item d-flex justify-content-between align-items-center" data-id="${t.id}">
+          <div class="d-flex align-items-center gap-2 flex-grow-1">
+            <div class="rounded-circle bg-light p-2" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+              ${icon}
+            </div>
+            <div class="flex-grow-1">
+              <div class="fw-semibold">${escapeHtml(t.description)}</div>
+              <div class="d-flex gap-2 align-items-center">
+                <span class="category-badge">${escapeHtml(categoryTag)}</span>
+                <small class="text-muted">${formattedDate}</small>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="${amountClass} fw-bold">${sign}$${Math.abs(t.amount).toFixed(2)}</span>
+            <i class="fas fa-trash-alt delete-trans text-secondary" data-id="${t.id}" style="cursor:pointer;"></i>
+          </div>
+        </div>
+      `;
+    });
+    itemsHtml += `</div>`;
+    listContainer.innerHTML = itemsHtml;
+
+    // attach delete events
+    document.querySelectorAll('.delete-trans').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = parseInt(el.getAttribute('data-id'));
+        deleteTransaction(id);
+      });
+    });
+  }
+
+  // simple escape
+  function escapeHtml(str) {
+    if(!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+      if(m === '&') return '&amp;';
+      if(m === '<') return '&lt;';
+      if(m === '>') return '&gt;';
+      return m;
+    });
+  }
+
+  function updateUI() {
+    updateSummaryAndBalance();
+    renderTransactionsList();
+    updateCategoryInsights();
+    // sync active filter UI style
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      const filterVal = btn.getAttribute('data-filter');
+      if(filterVal === currentFilter) btn.classList.add('active-filter');
+      else btn.classList.remove('active-filter');
+    });
+  }
+
+  // reset demo dataset (clears and sets default showcase)
+  function resetToDemo() {
+    transactions = [
+      { id: Date.now() + 101, amount: 3200.00, type: 'income', description: 'Salary - March', date: new Date(2025, 2, 28).toISOString(), categoryDerived: 'Salary' },
+      { id: Date.now() + 102, amount: 45.90, type: 'expense', description: 'Grocery - Supermarket', date: new Date(2025, 2, 27).toISOString(), categoryDerived: 'Grocery' },
+      { id: Date.now() + 103, amount: 18.50, type: 'expense', description: 'Uber Transport', date: new Date(2025, 2, 26).toISOString(), categoryDerived: 'Transport' },
+      { id: Date.now() + 104, amount: 85.00, type: 'expense', description: 'Electricity Bill', date: new Date(2025, 2, 25).toISOString(), categoryDerived: 'Bills' },
+      { id: Date.now() + 105, amount: 120.00, type: 'expense', description: 'Weekend Shopping', date: new Date(2025, 2, 24).toISOString(), categoryDerived: 'Shopping' },
+      { id: Date.now() + 106, amount: 500.00, type: 'income', description: 'Freelance Project', date: new Date(2025, 2, 20).toISOString(), categoryDerived: 'Freelance' },
+    ];
+    saveToLocal();
+    if(currentFilter !== 'all') currentFilter = 'all';
+    updateUI();
+  }
+
+  // event binding
+  document.getElementById('addTransactionBtn').addEventListener('click', () => {
+    const amount = document.getElementById('amountInput').value;
+    const desc = document.getElementById('descInput').value;
+    const type = document.getElementById('typeSelect').value;
+    if(addTransaction(parseFloat(amount), desc, type)) {
+      document.getElementById('amountInput').value = '';
+      document.getElementById('descInput').value = '';
+      document.getElementById('amountInput').focus();
+    }
+  });
+
+  // filter buttons
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const filter = btn.getAttribute('data-filter');
+      if(filter === 'all') currentFilter = 'all';
+      else if(filter === 'income') currentFilter = 'income';
+      else if(filter === 'expense') currentFilter = 'expense';
+      updateUI();
+    });
+  });
+
+  document.getElementById('resetDemoBtn').addEventListener('click', () => {
+    resetToDemo();
+  });
+
+  // initial load
+  loadData();
+
+  // extra: allow Enter on amount or description
+  const inputs = ['amountInput', 'descInput'];
+  inputs.forEach(id => {
+    document.getElementById(id).addEventListener('keypress', (e) => {
+      if(e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('addTransactionBtn').click();
+      }
+    });
+  });
+</script>
+</body>
+</html>

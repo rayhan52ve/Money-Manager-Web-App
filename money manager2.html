@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Money Manager • MATH INSIGHTS | Category Totals & Balance Line</title>
+  <!-- Bootstrap 5 + Icons + Chart.js for line visualization -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f0f4f8;
+      font-family: 'Inter', sans-serif;
+      padding-bottom: 80px;
+    }
+
+    /* Money Manager Math Card Style */
+    .math-card {
+      background: white;
+      border-radius: 28px;
+      border: none;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.02);
+      transition: all 0.2s;
+    }
+
+    .balance-hero {
+      background: linear-gradient(145deg, #0b1120, #0f172a);
+      border-radius: 32px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .math-badge {
+      background: rgba(255,255,240,0.12);
+      backdrop-filter: blur(2px);
+      border-radius: 60px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 4px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .category-total-row {
+      border-bottom: 1px solid #eef2ff;
+      transition: all 0.2s;
+      padding: 10px 0;
+    }
+    .category-total-row:last-child {
+      border-bottom: none;
+    }
+
+    .progress-custom {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      background: #3b82f6;
+      border-radius: 12px;
+      height: 100%;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    .stat-number {
+      font-feature-settings: "tnum";
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .btn-math-add {
+      background: #0f172a;
+      border-radius: 48px;
+      padding: 10px 22px;
+      font-weight: 600;
+      border: none;
+      transition: all 0.2s;
+      color: white;
+    }
+    .btn-math-add:hover {
+      background: #1e293b;
+      transform: translateY(-1px);
+    }
+
+    .filter-chip {
+      background: white;
+      border-radius: 40px;
+      border: 1px solid #e2e8f0;
+      padding: 6px 16px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: #0f172a;
+      color: white;
+      border-color: #0f172a;
+    }
+
+    .transaction-row {
+      border-radius: 20px;
+      transition: background 0.15s;
+    }
+    .transaction-row:hover {
+      background: #f8fafc;
+    }
+
+    .line-chart-container {
+      background: #ffffffdd;
+      backdrop-filter: blur(2px);
+      border-radius: 28px;
+    }
+
+    canvas#lineChart {
+      max-height: 180px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container py-3 py-md-4" style="max-width: 1000px;">
+  
+  <!-- Header with math style badge -->
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+      <h4 class="fw-bold mb-0" style="color: #0a0f1c;"><i class="fas fa-calculator me-2" style="color: #3b82f6;"></i>Money Manager <span style="font-weight: 600; font-size: 0.9rem; background: #eef2ff; padding: 2px 10px; border-radius: 40px;">MATH EDITION</span></h4>
+      <small class="text-muted">Category totals + cumulative balance line</small>
+    </div>
+    <button class="btn btn-sm btn-outline-secondary rounded-pill" id="resetMathDemo"><i class="fas fa-chart-line me-1"></i> Reset demo</button>
+  </div>
+
+  <!-- HERO: TOTAL BALANCE + INCOME/EXPENSE like a dashboard -->
+  <div class="balance-hero p-4 mb-4">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="math-badge mb-2"><i class="fas fa-chart-line"></i> CURRENT BALANCE</div>
+        <h2 class="display-5 fw-bold mb-0" id="totalBalanceMath">$0.00</h2>
+        <div class="d-flex gap-3 mt-2">
+          <div><small class="text-white-50">Income</small><br><span class="fw-bold text-success" id="totalIncomeMath">$0</span></div>
+          <div><small class="text-white-50">Expenses</small><br><span class="fw-bold text-danger" id="totalExpenseMath">$0</span></div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="math-badge mb-1"><i class="fas fa-arrow-trend-up"></i> CUMULATIVE TREND</div>
+        <div class="line-chart-container p-2 mt-1">
+          <canvas id="balanceLineChart" width="400" height="120" style="max-height: 120px; width: 100%;"></canvas>
+        </div>
+        <div class="text-end mt-1"><small class="text-white-50 opacity-75">last 7 transactions evolution</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TRANSACTION (quick math entry) -->
+  <div class="math-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Amount ($)</label>
+        <input type="number" id="mathAmount" class="form-control rounded-pill" placeholder="0.00" step="0.01">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Type</label>
+        <select id="mathType" class="form-select rounded-pill">
+          <option value="expense">Expense ➖</option>
+          <option value="income">Income ➕</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Description</label>
+        <input type="text" id="mathDesc" class="form-control rounded-pill" placeholder="e.g., Grocery, Salary">
+      </div>
+      <div class="col-md-2">
+        <button id="mathAddBtn" class="btn btn-math-add w-100"><i class="fas fa-plus-circle me-1"></i> Add</button>
+      </div>
+    </div>
+    <div class="row mt-2">
+      <div class="col-12">
+        <small class="text-muted"><i class="fas fa-lightbulb"></i> Auto-category detection: groceries, transport, bills, shopping, etc.</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Two columns: CATEGORY TOTALS (with progress bars) + Filter & Transactions -->
+  <div class="row g-4 mb-4">
+    <!-- LEFT: Category totals (mathematical distribution) -->
+    <div class="col-lg-5">
+      <div class="math-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0"><i class="fas fa-chart-pie me-2 text-primary"></i>CATEGORY TOTALS (EXPENSES)</h6>
+          <span class="badge bg-light text-dark rounded-pill"><i class="fas fa-percent"></i> share</span>
+        </div>
+        <div id="categoryTotalsContainer" style="max-height: 380px; overflow-y: auto;">
+          <div class="text-muted text-center py-4">Add expense transactions → see totals by category</div>
+        </div>
+        <div class="border-top mt-2 pt-2">
+          <small class="text-secondary"><i class="fas fa-chart-simple"></i> Each category total & % of total spending</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Transactions list with filter + table -->
+    <div class="col-lg-7">
+      <div class="math-card p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+          <div class="d-flex gap-2">
+            <div class="filter-chip active" data-filter="all">All</div>
+            <div class="filter-chip" data-filter="income">Income</div>
+            <div class="filter-chip" data-filter="expense">Expense</div>
+          </div>
+          <div class="text-muted small"><i class="far fa-list-alt"></i> <span id="transactionsCountMath">0</span> entries</div>
+        </div>
+        <div id="transactionsMathList" style="max-height: 380px; overflow-y: auto;">
+          <div class="text-center text-secondary py-4">No records yet. Add your first transaction.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Extra Math Stat Card: Average Expense / Savings Rate -->
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="math-card p-3">
+        <div class="d-flex gap-3 align-items-center">
+          <div class="rounded-circle bg-primary bg-opacity-10 p-3"><i class="fas fa-chart-line text-primary fa-lg"></i></div>
+          <div>
+            <small class="text-muted">AVERAGE EXPENSE (last 5)</small>
+            <h5 class="fw-bold mb-0" id="avgExpenseMath">$0.00</h5>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="math-card p-3">
+        <div class="d-flex gap-3 align-items-center">
+          <div class="rounded-circle bg-success bg-opacity-10 p-3"><i class="fas fa-piggy-bank text-success fa-lg"></i></div>
+          <div>
+            <small class="text-muted">SAVINGS RATE</small>
+            <h5 class="fw-bold mb-0" id="savingsRateMath">0%</h5>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="text-center mt-4 text-muted small"><i class="fas fa-chart-column"></i> Mathematical overview: category totals + cumulative balance line</footer>
+</div>
+
+<script>
+  // ------------------- MONEY MANAGER WITH MATH FOCUS -------------------
+  let transactions = [];
+
+  // Load / save LocalStorage
+  function loadMathData() {
+    const stored = localStorage.getItem('moneyManagerMathData');
+    if(stored) {
+      transactions = JSON.parse(stored);
+    } else {
+      // realistic demo data with categories to show totals & line chart
+      const now = new Date();
+      transactions = [
+        { id: Date.now()+1, amount: 2850.00, type: 'income', description: 'Salary Payment', date: new Date(now.getFullYear(), now.getMonth(), 5).toISOString(), categoryDerived: 'Salary' },
+        { id: Date.now()+2, amount: 125.30, type: 'expense', description: 'Supermarket Grocery', date: new Date(now.getFullYear(), now.getMonth(), 6).toISOString(), categoryDerived: 'Grocery' },
+        { id: Date.now()+3, amount: 42.50, type: 'expense', description: 'Gas Station', date: new Date(now.getFullYear(), now.getMonth(), 7).toISOString(), categoryDerived: 'Transport' },
+        { id: Date.now()+4, amount: 98.00, type: 'expense', description: 'Electricity Bill', date: new Date(now.getFullYear(), now.getMonth(), 8).toISOString(), categoryDerived: 'Bills' },
+        { id: Date.now()+5, amount: 210.00, type: 'expense', description: 'New Sneakers', date: new Date(now.getFullYear(), now.getMonth(), 9).toISOString(), categoryDerived: 'Shopping' },
+        { id: Date.now()+6, amount: 35.90, type: 'expense', description: 'Netflix & Spotify', date: new Date(now.getFullYear(), now.getMonth(), 10).toISOString(), categoryDerived: 'Bills' },
+        { id: Date.now()+7, amount: 640.00, type: 'income', description: 'Freelance Project', date: new Date(now.getFullYear(), now.getMonth(), 3).toISOString(), categoryDerived: 'Freelance' },
+      ];
+    }
+    updateAllMathUI();
+  }
+
+  function saveMath() {
+    localStorage.setItem('moneyManagerMathData', JSON.stringify(transactions));
+  }
+
+  function deriveCategoryMath(desc, type) {
+    if(type === 'income') return 'Income';
+    const d = desc.toLowerCase();
+    if(d.includes('grocery') || d.includes('market') || d.includes('food')) return 'Grocery';
+    if(d.includes('uber') || d.includes('taxi') || d.includes('gas') || d.includes('fuel') || d.includes('transport')) return 'Transport';
+    if(d.includes('bill') || d.includes('electric') || d.includes('water') || d.includes('internet') || d.includes('netflix')) return 'Bills';
+    if(d.includes('shop') || d.includes('amazon') || d.includes('clothes') || d.includes('sneakers')) return 'Shopping';
+    if(d.includes('coffee') || d.includes('restaurant') || d.includes('dinner')) return 'Food & Dining';
+    return 'Other';
+  }
+
+  function addTransactionMath(amount, desc, type) {
+    if(isNaN(amount) || amount <= 0) { alert("Please enter a valid positive amount"); return false; }
+    if(!desc.trim()) { alert("Description required"); return false; }
+    const finalAmount = parseFloat(amount);
+    const category = deriveCategoryMath(desc, type);
+    const newTrans = {
+      id: Date.now(),
+      amount: finalAmount,
+      type: type,
+      description: desc.trim(),
+      date: new Date().toISOString(),
+      categoryDerived: category
+    };
+    transactions.unshift(newTrans);
+    saveMath();
+    updateAllMathUI();
+    return true;
+  }
+
+  function deleteTransactionMath(id) {
+    transactions = transactions.filter(t => t.id !== id);
+    saveMath();
+    updateAllMathUI();
+  }
+
+  // ---- MATH: Category totals (with progress bars) ----
+  function renderCategoryTotals() {
+    const expenses = transactions.filter(t => t.type === 'expense');
+    const categoryMap = new Map(); // cat -> total amount
+    expenses.forEach(exp => {
+      let cat = exp.categoryDerived || deriveCategoryMath(exp.description, 'expense');
+      categoryMap.set(cat, (categoryMap.get(cat) || 0) + exp.amount);
+    });
+    const totalExpenseAmount = Array.from(categoryMap.values()).reduce((a,b) => a+b, 0);
+    const container = document.getElementById('categoryTotalsContainer');
+    if(expenses.length === 0 || categoryMap.size === 0) {
+      container.innerHTML = `<div class="text-muted text-center py-4"><i class="fas fa-chart-simple"></i> No expense data yet</div>`;
+      return;
+    }
+    // sort by amount descending
+    const sorted = Array.from(categoryMap.entries()).sort((a,b) => b[1] - a[1]);
+    let html = `<div class="mb-2 fw-semibold small text-secondary">Total spending: <span class="fw-bold text-dark">$${totalExpenseAmount.toFixed(2)}</span></div>`;
+    sorted.forEach(([cat, total]) => {
+      const percent = (total / totalExpenseAmount) * 100;
+      html += `
+        <div class="category-total-row">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span><i class="fas fa-tag me-2 text-muted"></i><strong>${escapeHtml(cat)}</strong></span>
+            <span class="stat-number fw-bold">$${total.toFixed(2)} <span class="text-muted small">(${percent.toFixed(1)}%)</span></span>
+          </div>
+          <div class="progress-custom">
+            <div class="progress-fill" style="width: ${percent}%; background: #3b82f6;"></div>
+          </div>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  }
+
+  // --- Balance Cumulative Line Chart (shows running balance based on transaction order - newest to oldest? but better chronological order for trend)
+  let balanceChart = null;
+  function renderBalanceLineChart() {
+    // sort transactions by date ascending to show cumulative trend correctly
+    const sortedAsc = [...transactions].sort((a,b) => new Date(a.date) - new Date(b.date));
+    let runningBalance = 0;
+    const labels = [];
+    const balanceData = [];
+    for(let i=0; i<sortedAsc.length; i++) {
+      const t = sortedAsc[i];
+      if(t.type === 'income') runningBalance += t.amount;
+      else runningBalance -= t.amount;
+      // limit to last 8 points for readability, but keep all if less
+      labels.push(t.description.length > 10 ? t.description.substring(0,8)+'..' : t.description);
+      balanceData.push(runningBalance);
+    }
+    const ctx = document.getElementById('balanceLineChart').getContext('2d');
+    if(balanceChart) balanceChart.destroy();
+    balanceChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Cumulative Balance ($)',
+          data: balanceData,
+          borderColor: '#a5f3fc',
+          backgroundColor: 'rgba(165, 243, 252, 0.1)',
+          borderWidth: 3,
+          pointRadius: 3,
+          pointBackgroundColor: '#ecfdf5',
+          pointBorderColor: '#10b981',
+          tension: 0.2,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => `Balance: $${ctx.raw.toFixed(2)}` } } },
+        scales: { y: { ticks: { callback: (val) => '$'+val }, grid: { color: '#ffffff30' } }, x: { ticks: { maxRotation: 25, font: { size: 9 } } } }
+      }
+    });
+  }
+
+  // global filter state
+  let currentMathFilter = 'all';
+
+  function getFilteredMath() {
+    if(currentMathFilter === 'income') return transactions.filter(t => t.type === 'income');
+    if(currentMathFilter === 'expense') return transactions.filter(t => t.type === 'expense');
+    return transactions;
+  }
+
+  function renderTransactionsMathList() {
+    const filtered = getFilteredMath();
+    const container = document.getElementById('transactionsMathList');
+    if(filtered.length === 0) {
+      container.innerHTML = `<div class="text-center text-secondary py-4"><i class="far fa-folder-open"></i> No transactions for this filter</div>`;
+      return;
+    }
+    let html = `<div class="list-group list-group-flush bg-transparent">`;
+    filtered.forEach(t => {
+      const sign = t.type === 'income' ? '+' : '-';
+      const amountClass = t.type === 'income' ? 'text-success' : 'text-danger';
+      const icon = t.type === 'income' ? '<i class="fas fa-circle-dollar text-success me-2"></i>' : '<i class="fas fa-receipt text-danger me-2"></i>';
+      const dateFormatted = new Date(t.date).toLocaleDateString(undefined, { month:'short', day:'numeric' });
+      html += `
+        <div class="transaction-row d-flex justify-content-between align-items-center py-2 px-1" data-id="${t.id}">
+          <div class="d-flex align-items-center gap-2 flex-grow-1">
+            ${icon}
+            <div class="flex-grow-1">
+              <div class="fw-semibold">${escapeHtml(t.description)}</div>
+              <div class="d-flex gap-2 align-items-center small text-muted">
+                <span class="badge bg-light text-dark rounded-pill">${escapeHtml(t.categoryDerived || deriveCategoryMath(t.description, t.type))}</span>
+                <span>${dateFormatted}</span>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <span class="${amountClass} fw-bold stat-number">${sign}$${Math.abs(t.amount).toFixed(2)}</span>
+            <i class="fas fa-trash-can text-secondary delete-math-item" data-id="${t.id}" style="cursor:pointer; opacity:0.6;"></i>
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    container.innerHTML = html;
+    document.querySelectorAll('.delete-math-item').forEach(el => {
+      el.addEventListener('click', (e) => {
+        const id = parseInt(el.getAttribute('data-id'));
+        deleteTransactionMath(id);
+      });
+    });
+  }
+
+  // Update Totals, Averages, Savings Rate
+  function updateMathTotalsAndStats() {
+    let totalIncome = 0, totalExpense = 0;
+    transactions.forEach(t => {
+      if(t.type === 'income') totalIncome += t.amount;
+      else totalExpense += t.amount;
+    });
+    const balance = totalIncome - totalExpense;
+    document.getElementById('totalBalanceMath').innerText = `$${balance.toFixed(2)}`;
+    document.getElementById('totalIncomeMath').innerText = `$${totalIncome.toFixed(2)}`;
+    document.getElementById('totalExpenseMath').innerText = `$${totalExpense.toFixed(2)}`;
+    document.getElementById('transactionsCountMath').innerText = transactions.length;
+
+    // avg expense last 5 expenses
+    const expensesList = transactions.filter(t => t.type === 'expense').map(t => t.amount);
+    const last5Exp = expensesList.slice(0,5);
+    const avgExp = last5Exp.length ? last5Exp.reduce((a,b) => a+b,0)/last5Exp.length : 0;
+    document.getElementById('avgExpenseMath').innerHTML = `$${avgExp.toFixed(2)}`;
+    // savings rate if income>0
+    const savingsRate = totalIncome > 0 ? ((totalIncome - totalExpense)/totalIncome * 100) : 0;
+    document.getElementById('savingsRateMath').innerHTML = `${savingsRate.toFixed(1)}%`;
+  }
+
+  function updateAllMathUI() {
+    updateMathTotalsAndStats();
+    renderCategoryTotals();    // SHOWS CATEGORY TOTALS + PERCENTAGES (MATH)
+    renderTransactionsMathList();
+    renderBalanceLineChart();   // shows cumulative line
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      if(chip.getAttribute('data-filter') === currentMathFilter) chip.classList.add('active');
+      else chip.classList.remove('active');
+    });
+  }
+
+  // Reset demo data
+  function resetMathDemo() {
+    const now = new Date();
+    transactions = [
+      { id: Date.now()+201, amount: 2850.00, type: 'income', description: 'Salary Payment', date: new Date(now.getFullYear(), now.getMonth(), 5).toISOString(), categoryDerived: 'Salary' },
+      { id: Date.now()+202, amount: 125.30, type: 'expense', description: 'Supermarket Grocery', date: new Date(now.getFullYear(), now.getMonth(), 6).toISOString(), categoryDerived: 'Grocery' },
+      { id: Date.now()+203, amount: 42.50, type: 'expense', description: 'Gas Station', date: new Date(now.getFullYear(), now.getMonth(), 7).toISOString(), categoryDerived: 'Transport' },
+      { id: Date.now()+204, amount: 98.00, type: 'expense', description: 'Electricity Bill', date: new Date(now.getFullYear(), now.getMonth(), 8).toISOString(), categoryDerived: 'Bills' },
+      { id: Date.now()+205, amount: 210.00, type: 'expense', description: 'New Sneakers', date: new Date(now.getFullYear(), now.getMonth(), 9).toISOString(), categoryDerived: 'Shopping' },
+      { id: Date.now()+206, amount: 35.90, type: 'expense', description: 'Netflix & Spotify', date: new Date(now.getFullYear(), now.getMonth(), 10).toISOString(), categoryDerived: 'Bills' },
+      { id: Date.now()+207, amount: 640.00, type: 'income', description: 'Freelance Project', date: new Date(now.getFullYear(), now.getMonth(), 3).toISOString(), categoryDerived: 'Freelance' },
+    ];
+    currentMathFilter = 'all';
+    saveMath();
+    updateAllMathUI();
+  }
+
+  // event listeners
+  document.getElementById('mathAddBtn').addEventListener('click', () => {
+    const amount = document.getElementById('mathAmount').value;
+    const desc = document.getElementById('mathDesc').value;
+    const type = document.getElementById('mathType').value;
+    if(addTransactionMath(parseFloat(amount), desc, type)) {
+      document.getElementById('mathAmount').value = '';
+      document.getElementById('mathDesc').value = '';
+      document.getElementById('mathAmount').focus();
+    }
+  });
+  document.getElementById('resetMathDemo').addEventListener('click', resetMathDemo);
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', (e) => {
+      const filter = chip.getAttribute('data-filter');
+      if(filter === 'all') currentMathFilter = 'all';
+      else if(filter === 'income') currentMathFilter = 'income';
+      else currentMathFilter = 'expense';
+      updateAllMathUI();
+    });
+  });
+  // enter quick add
+  const inputsMath = ['mathAmount', 'mathDesc'];
+  inputsMath.forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.addEventListener('keypress', (e) => { if(e.key === 'Enter') document.getElementById('mathAddBtn').click(); });
+  });
+
+  function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+  loadMathData();
+</script>
+</body>
+</html>

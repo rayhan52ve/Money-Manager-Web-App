@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Money Manager · Pure HTML/CSS | Budget & Ledger Design</title>
+  <!-- Bootstrap 5 + Icons + Google Fonts (no custom JS logic, pure UI design) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #eef2f5;
+      font-family: 'Inter', sans-serif;
+      padding: 20px 0 80px 0;
+    }
+    .mm-card {
+      background: white;
+      border-radius: 28px;
+      border: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    /* LEDGER TABLE STYLE */
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .ledger-table td, .ledger-table th {
+      padding: 14px 8px;
+      border-bottom: 1px solid #edf2f7;
+    }
+    .ledger-table tr:last-child td {
+      border-bottom: none;
+    }
+    .total-row td {
+      font-weight: 800;
+      padding-top: 16px;
+      border-top: 2px solid #e2e8f0;
+    }
+    .ledger-amount {
+      text-align: right;
+      font-weight: 600;
+      font-feature-settings: "tnum";
+    }
+    .balance-summary {
+      background: linear-gradient(145deg, #0f172a, #0b1120);
+      border-radius: 28px;
+      color: white;
+    }
+    .btn-primary-custom {
+      background: #0f172a;
+      border-radius: 48px;
+      padding: 12px 28px;
+      font-weight: 600;
+      border: none;
+      color: white;
+      transition: all 0.2s;
+    }
+    .btn-primary-custom:hover {
+      background: #1e293b;
+      transform: scale(0.97);
+    }
+    .btn-outline-custom {
+      border-radius: 48px;
+      border: 1px solid #cbd5e1;
+      background: white;
+      padding: 10px 24px;
+      font-weight: 500;
+    }
+    .filter-chip {
+      background: white;
+      border-radius: 40px;
+      border: 1px solid #e2e8f0;
+      padding: 8px 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: default;
+      transition: all 0.15s;
+      display: inline-block;
+    }
+    .filter-chip.active {
+      background: #0f172a;
+      color: white;
+      border-color: #0f172a;
+    }
+    .transaction-item {
+      border-radius: 20px;
+      transition: background 0.2s;
+    }
+    .category-badge-sm {
+      background: #f1f5f9;
+      padding: 4px 12px;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .budget-card {
+      background: #fefce8;
+      border-left: 5px solid #eab308;
+    }
+    .progress-budget {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      background: #3b82f6;
+      border-radius: 12px;
+      height: 100%;
+      width: 0%;
+    }
+    .progress-fill.warning {
+      background: #ef4444;
+    }
+    .stat-number {
+      font-feature-settings: "tnum";
+      font-weight: 700;
+    }
+    .fab-demo-badge {
+      position: fixed;
+      bottom: 30px;
+      left: 30px;
+      background: #0f172a;
+      width: 56px;
+      height: 56px;
+      border-radius: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      transition: all 0.2s;
+      z-index: 1000;
+      color: white;
+    }
+    .fab-demo-badge:hover {
+      background: #1e293b;
+      transform: scale(1.05);
+    }
+    .quick-cat-btn {
+      background: #f1f5f9;
+      border: none;
+      border-radius: 40px;
+      padding: 6px 14px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    hr.dashed {
+      border-top: 2px dashed #cbd5e6;
+      margin: 16px 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container" style="max-width: 1100px;">
+  
+  <!-- HEADER with title -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h4 class="fw-bold mb-0" style="color: #0f172a;"><i class="fas fa-chart-line me-2" style="color: #3b82f6;"></i>Money Manager · PURE UI</h4>
+      <small class="text-muted">Static design inspired by MM3 | Budget layout + category totals</small>
+    </div>
+    <div class="d-flex gap-2">
+      <span class="badge bg-white text-dark border rounded-pill px-3 py-2"><i class="far fa-save me-1"></i> Demo UI</span>
+    </div>
+  </div>
+
+  <!-- BALANCE + STATS CARD (static values for design) -->
+  <div class="balance-summary p-4 mb-4">
+    <div class="row align-items-center">
+      <div class="col-md-5">
+        <div class="text-white-50 small">TOTAL BALANCE</div>
+        <h2 class="display-5 fw-bold mb-0">$6,320.00</h2>
+        <div class="d-flex gap-4 mt-2">
+          <div><small class="text-white-50">Income</small><br><span class="fw-bold text-success">$8,450.00</span></div>
+          <div><small class="text-white-50">Expenses</small><br><span class="fw-bold text-danger">$2,130.00</span></div>
+        </div>
+      </div>
+      <div class="col-md-7 mt-3 mt-md-0">
+        <div class="row g-2">
+          <div class="col-6">
+            <div class="bg-white bg-opacity-10 rounded-3 p-2 px-3">
+              <small class="text-white-50"><i class="fas fa-wallet me-1"></i> AVG. EXPENDABLE</small>
+              <h5 class="fw-bold mb-0">$78.50</h5>
+              <small class="text-white-50">available per day (30d avg)</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="bg-white bg-opacity-10 rounded-3 p-2 px-3">
+              <small class="text-white-50"><i class="fas fa-percent me-1"></i> SAVINGS RATE</small>
+              <h5 class="fw-bold mb-0">24.8%</h5>
+              <small class="text-white-50">of total income</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TRANSACTION CARD (static form design) -->
+  <div class="mm-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Amount ($)</label>
+        <input type="number" class="form-control rounded-pill" placeholder="0.00" step="0.01" value="125.00">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Type</label>
+        <select class="form-select rounded-pill">
+          <option value="expense" selected>Expense ➖</option>
+          <option value="income">Income ➕</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Description</label>
+        <input type="text" class="form-control rounded-pill" placeholder="e.g., Transport, Grocery" value="Grocery Shopping">
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-primary-custom w-100"><i class="fas fa-plus-circle me-1"></i> Add</button>
+      </div>
+    </div>
+    <div class="mt-2"><small class="text-muted"><i class="fas fa-tags"></i> Auto-category: Transport, Food, Drinks, Bills, Shopping</small></div>
+  </div>
+
+  <!-- MAIN TWO-COLUMN (now full width but with category totals + budgets + transactions) -->
+  <div class="row g-4">
+    <!-- LEFT PANEL: CATEGORY LEDGER + BUDGET SECTION -->
+    <div class="col-lg-12">
+      <!-- === EXPENSE BREAKDOWN TABLE (LEDGER STYLE: Transport 1000, Food 3000, Drinks 2000, TOTAL 6000) === -->
+      <div class="mm-card p-3 mb-4">
+        <div class="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
+          <i class="fas fa-list-ul text-primary"></i>
+          <h6 class="fw-bold mb-0">EXPENSE BREAKDOWN · LEDGER</h6>
+          <span class="ms-auto text-muted small"><i class="fas fa-calculator"></i> category totals</span>
+        </div>
+        <div id="categoryLedgerContainer">
+          <table class="ledger-table">
+            <tbody>
+              <tr class="category-row">
+                <td style="font-weight: 500;"><i class="fas fa-tag me-2 text-secondary"></i>Transportation</td>
+                <td class="ledger-amount fw-semibold">$1,000.00</td>
+              </tr>
+              <tr class="category-row">
+                <td style="font-weight: 500;"><i class="fas fa-tag me-2 text-secondary"></i>Food</td>
+                <td class="ledger-amount fw-semibold">$3,000.00</td>
+              </tr>
+              <tr class="category-row">
+                <td style="font-weight: 500;"><i class="fas fa-tag me-2 text-secondary"></i>Drinks</td>
+                <td class="ledger-amount fw-semibold">$2,000.00</td>
+              </tr>
+              <tr class="category-row">
+                <td style="font-weight: 500;"><i class="fas fa-tag me-2 text-secondary"></i>Bills</td>
+                <td class="ledger-amount fw-semibold">$450.00</td>
+              </tr>
+              <tr class="category-row">
+                <td style="font-weight: 500;"><i class="fas fa-tag me-2 text-secondary"></i>Shopping</td>
+                <td class="ledger-amount fw-semibold">$320.00</td>
+              </tr>
+              <tr class="total-row">
+                <td style="font-weight: 800; padding-top: 16px;">—————————</td>
+                <td class="ledger-amount" style="padding-top: 16px;">—————————</td>
+              </tr>
+              <tr class="total-row">
+                <td style="font-weight: 800; font-size: 1rem;">TOTAL EXPENSES</td>
+                <td class="ledger-amount fw-black" style="font-size: 1.1rem;">$6,770.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-2 text-muted small border-top pt-2">
+          <i class="far fa-calendar-alt"></i> Monthly summary based on current transactions
+        </div>
+      </div>
+
+      <!-- === BUDGET DESIGN: CATEGORY BUDGETS WITH PROGRESS BARS === -->
+      <div class="mm-card p-3 budget-card">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <i class="fas fa-chart-simple text-warning"></i>
+          <h6 class="fw-bold mb-0">📊 CATEGORY BUDGETS · spending limits</h6>
+          <span class="ms-auto text-muted small"><i class="fas fa-sliders-h"></i> set limits (demo)</span>
+        </div>
+        <div id="budgetListContainer">
+          <div class="row g-2">
+            <!-- Transport budget row -->
+            <div class="col-12 mb-2">
+              <div class="d-flex justify-content-between align-items-center small">
+                <span><i class="fas fa-folder-open me-1"></i><strong>Transportation</strong></span>
+                <span class="fw-semibold">$1,000 / $1,200</span>
+              </div>
+              <div class="progress-budget mt-1">
+                <div class="progress-fill" style="width: 83%; background: #3b82f6;"></div>
+              </div>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="text-muted">83% used</small>
+                <button class="btn btn-sm btn-link p-0 text-primary" style="font-size:0.7rem;"><i class="fas fa-pen"></i> Set budget</button>
+              </div>
+            </div>
+            <!-- Food budget row -->
+            <div class="col-12 mb-2">
+              <div class="d-flex justify-content-between align-items-center small">
+                <span><i class="fas fa-folder-open me-1"></i><strong>Food</strong></span>
+                <span class="fw-semibold">$3,000 / $3,500</span>
+              </div>
+              <div class="progress-budget mt-1">
+                <div class="progress-fill" style="width: 86%; background: #f97316;"></div>
+              </div>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="text-muted">86% used</small>
+                <button class="btn btn-sm btn-link p-0 text-primary" style="font-size:0.7rem;"><i class="fas fa-pen"></i> Set budget</button>
+              </div>
+            </div>
+            <!-- Drinks budget row -->
+            <div class="col-12 mb-2">
+              <div class="d-flex justify-content-between align-items-center small">
+                <span><i class="fas fa-folder-open me-1"></i><strong>Drinks</strong></span>
+                <span class="fw-semibold">$2,000 / $2,200</span>
+              </div>
+              <div class="progress-budget mt-1">
+                <div class="progress-fill" style="width: 91%; background: #f97316;"></div>
+              </div>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="text-muted">91% used (near limit)</small>
+                <button class="btn btn-sm btn-link p-0 text-primary" style="font-size:0.7rem;"><i class="fas fa-pen"></i> Set budget</button>
+              </div>
+            </div>
+            <!-- Bills budget row -->
+            <div class="col-12 mb-2">
+              <div class="d-flex justify-content-between align-items-center small">
+                <span><i class="fas fa-folder-open me-1"></i><strong>Bills</strong></span>
+                <span class="fw-semibold">$450 / $800</span>
+              </div>
+              <div class="progress-budget mt-1">
+                <div class="progress-fill" style="width: 56%; background: #3b82f6;"></div>
+              </div>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="text-muted">56% used</small>
+                <button class="btn btn-sm btn-link p-0 text-primary" style="font-size:0.7rem;"><i class="fas fa-pen"></i> Set budget</button>
+              </div>
+            </div>
+            <!-- Shopping budget row -->
+            <div class="col-12 mb-2">
+              <div class="d-flex justify-content-between align-items-center small">
+                <span><i class="fas fa-folder-open me-1"></i><strong>Shopping</strong></span>
+                <span class="fw-semibold">$320 / $600</span>
+              </div>
+              <div class="progress-budget mt-1">
+                <div class="progress-fill" style="width: 53%; background: #3b82f6;"></div>
+              </div>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="text-muted">53% used</small>
+                <button class="btn btn-sm btn-link p-0 text-primary" style="font-size:0.7rem;"><i class="fas fa-pen"></i> Set budget</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2 small text-muted border-top pt-2">
+          <i class="far fa-lightbulb"></i> Budget progress bars help you track monthly category limits.
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT SECTION: TRANSACTIONS LIST + FILTER (Static demo) -->
+    <div class="col-lg-12">
+      <div class="mm-card p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+          <div class="d-flex gap-2">
+            <span class="filter-chip active">📋 All</span>
+            <span class="filter-chip">💰 Income</span>
+            <span class="filter-chip">💸 Expenses</span>
+          </div>
+          <div class="text-muted small"><i class="far fa-receipt"></i> 8 entries</div>
+        </div>
+        <div id="transactionsLedgerList" style="max-height: 460px; overflow-y: auto;">
+          <div class="list-group list-group-flush">
+            <!-- Transaction 1 -->
+            <div class="transaction-item d-flex justify-content-between align-items-center py-2 px-1">
+              <div class="d-flex gap-2 flex-grow-1">
+                <div><i class="fas fa-arrow-down text-danger me-2"></i></div>
+                <div>
+                  <div class="fw-semibold">Monthly Transport</div>
+                  <div class="d-flex gap-2 mt-1"><span class="category-badge-sm">Transport</span><small class="text-muted">Apr 5, 2025</small></div>
+                </div>
+              </div>
+              <div class="d-flex gap-3 align-items-center">
+                <span class="text-danger fw-bold">-$1,000.00</span>
+                <i class="fas fa-trash-alt text-secondary" style="cursor:pointer; opacity:0.5;"></i>
+              </div>
+            </div>
+            <!-- Transaction 2 -->
+            <div class="transaction-item d-flex justify-content-between align-items-center py-2 px-1">
+              <div class="d-flex gap-2 flex-grow-1">
+                <div><i class="fas fa-arrow-down text-danger me-2"></i></div>
+                <div>
+                  <div class="fw-semibold">Supermarket Food</div>
+                  <div class="d-flex gap-2 mt-1"><span class="category-badge-sm">Food</span><small class="text-muted">Apr 6, 2025</small></div>
+                </div>
+              </div>
+              <div class="d-flex gap-3 align-items-center">
+                <span class="text-danger fw-bold">-$3,000.00</span>
+                <i class="fas fa-trash-alt text-secondary" style="cursor:pointer; opacity:0.5;"></i>
+              </div>
+            </div>
+            <!-- Transaction 3 -->
+            <div class="transaction-item d-flex justify-content-between align-items-center py-2 px-1">
+              <div class="d-flex gap-2 flex-grow-1">
+                <div><i class="fas fa-arrow-down text-danger me-2"></i></div>
+                <div>
+                  <div class="fw-semibold">Coffee & Drinks</div>
+                  <div class="d-flex gap-2 mt-1"><span class="category-badge-sm">Drinks</span><small class="text-muted">Apr 7, 2025</small></div>
+                </div>
+              </div>
+              <div class="d-flex gap-3 align-items-center">
+                <span class="text-danger fw-bold">-$2,000.00</span>
+                <i class="fas fa-trash-alt text-secondary" style="cursor:pointer; opacity:0.5;"></i>
+              </div>
+            </div>
+            <!-- Transaction 4 (Income) -->
+            <div class="transaction-item d-flex justify-content-between align-items-center py-2 px-1">
+              <div class="d-flex gap-2 flex-grow-1">
+                <div><i class="fas fa-arrow-up text-success me-2"></i></div>
+                <div>
+                  <div class="fw-semibold">Salary April</div>
+                  <div class="d-flex gap-2 mt-1"><span class="category-badge-sm">Salary</span><small class="text-muted">Apr 2, 2025</small></div>
+                </div>
+              </div>
+              <div class="d-flex gap-3 align-items-center">
+                <span class="text-success fw-bold">+$6,800.00</span>
+                <i class="fas fa-trash-alt text-secondary" style="cursor:pointer; opacity:0.5;"></i>
+              </div>
+            </div>
+            <!-- Transaction 5 -->
+            <div class="transaction-item d-flex justify-content-between align-items-center py-2 px-1">
+              <div class="d-flex gap-2 flex-grow-1">
+                <div><i class="fas fa-arrow-down text-danger me-2"></i></div>
+                <div>
+                  <div class="fw-semibold">Electric Bill</div>
+                  <div class="d-flex gap-2 mt-1"><span class="category-badge-sm">Bills</span><small class="text-muted">Apr 8, 2025</small></div>
+                </div>
+              </div>
+              <div class="d-flex gap-3 align-items-center">
+                <span class="text-danger fw-bold">-$450.00</span>
+                <i class="fas fa-trash-alt text-secondary" style="cursor:pointer; opacity:0.5;"></i>
+              </div>
+            </div>
+            <!-- Transaction 6 -->
+            <div class="transaction-item d-flex justify-content-between align-items-center py-2 px-1">
+              <div class="d-flex gap-2 flex-grow-1">
+                <div><i class="fas fa-arrow-down text-danger me-2"></i></div>
+                <div>
+                  <div class="fw-semibold">Dinner out</div>
+                  <div class="d-flex gap-2 mt-1"><span class="category-badge-sm">Food</span><small class="text-muted">Apr 10, 2025</small></div>
+                </div>
+              </div>
+              <div class="d-flex gap-3 align-items-center">
+                <span class="text-danger fw-bold">-$120.00</span>
+                <i class="fas fa-trash-alt text-secondary" style="cursor:pointer; opacity:0.5;"></i>
+              </div>
+            </div>
+            <!-- Transaction 7 extra income -->
+            <div class="transaction-item d-flex justify-content-between align-items-center py-2 px-1">
+              <div class="d-flex gap-2 flex-grow-1">
+                <div><i class="fas fa-arrow-up text-success me-2"></i></div>
+                <div>
+                  <div class="fw-semibold">Freelance Project</div>
+                  <div class="d-flex gap-2 mt-1"><span class="category-badge-sm">Freelance</span><small class="text-muted">Apr 12, 2025</small></div>
+                </div>
+              </div>
+              <div class="d-flex gap-3 align-items-center">
+                <span class="text-success fw-bold">+$1,650.00</span>
+                <i class="fas fa-trash-alt text-secondary" style="cursor:pointer; opacity:0.5;"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2 text-muted small border-top pt-2">
+          <i class="fas fa-history"></i> Recent transactions — click trash icon to remove (demo)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS ROW: additional financial metrics -->
+  <div class="row g-3 mt-2">
+    <div class="col-md-6">
+      <div class="mm-card p-3">
+        <div class="d-flex gap-3 align-items-center">
+          <div class="rounded-circle bg-primary bg-opacity-10 p-3"><i class="fas fa-chart-line text-primary fa-lg"></i></div>
+          <div>
+            <small class="text-muted">AVERAGE EXPENSE (last 5)</small>
+            <h5 class="fw-bold mb-0">$1,314.00</h5>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="mm-card p-3">
+        <div class="d-flex gap-3 align-items-center">
+          <div class="rounded-circle bg-success bg-opacity-10 p-3"><i class="fas fa-piggy-bank text-success fa-lg"></i></div>
+          <div>
+            <small class="text-muted">MONTHLY SAVINGS GOAL</small>
+            <h5 class="fw-bold mb-0">$1,500 / $2,000</h5>
+            <div class="progress-budget mt-1" style="height: 6px;">
+              <div class="progress-fill" style="width: 75%; background: #10b981;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="text-center mt-4 text-muted small">
+    <i class="fas fa-chart-simple"></i> Pure HTML/CSS Design — Budget Ledger Style | Inspired by Money Manager 3
+  </footer>
+</div>
+
+<!-- Floating action button (static visual) bottom left modal trigger - pure html/css representation -->
+<div class="fab-demo-badge" data-bs-toggle="modal" data-bs-target="#staticModalDemo">
+  <i class="fas fa-plus-circle fa-xl"></i>
+</div>
+
+<!-- BOOTSTRAP MODAL (Static demo modal for quick transaction) -->
+<div class="modal fade" id="staticModalDemo" tabindex="-1" aria-labelledby="staticModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius: 32px;">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold" id="staticModalLabel"><i class="fas fa-coins me-2 text-primary"></i>Quick Transaction</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Amount ($)</label>
+          <input type="number" class="form-control form-control-lg rounded-pill" placeholder="0.00" step="0.01">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Type</label>
+          <select class="form-select rounded-pill">
+            <option>Expense ➖</option>
+            <option>Income ➕</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Description</label>
+          <input type="text" class="form-control rounded-pill" placeholder="e.g., Grocery, Transport">
+        </div>
+        <div class="mb-2">
+          <small class="text-muted"><i class="fas fa-bolt"></i> Quick suggestions:</small>
+          <div class="quick-cat-buttons d-flex flex-wrap gap-2 mt-2">
+            <button class="quick-cat-btn" type="button">🚗 Transport</button>
+            <button class="quick-cat-btn" type="button">🍎 Food</button>
+            <button class="quick-cat-btn" type="button">☕ Drinks</button>
+            <button class="quick-cat-btn" type="button">⚡ Bills</button>
+            <button class="quick-cat-btn" type="button">🛍️ Shopping</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0 pb-4 px-4">
+        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary-custom rounded-pill px-4"><i class="fas fa-plus-circle me-2"></i>Add Transaction</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+<!-- No additional JS logic — pure UI design with static demo data -->
+</body>
+</html>
